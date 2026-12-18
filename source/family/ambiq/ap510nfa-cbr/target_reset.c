@@ -235,5 +235,5 @@ const target_family_descriptor_t g_ambiq_ap510 = {
     .family_id = kAmbiq_ap510_FamilyID,
     .default_reset_type = kSoftwareReset,
     .soft_reset_type = SYSRESETREQ,
-    // .target_set_state = swd_set_state_ap510,
+    .target_set_state = swd_set_state_ap510,
 };
