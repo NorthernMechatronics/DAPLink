@@ -12,5 +12,5 @@ common:
         board:
             - source/board/nmlink.c
         family:
-            - source/family/ambiq/ama3b1kk/target.c
-            - source/family/ambiq/ama3b1kk/target_reset.c
+            - source/family/ambiq/ap510nfa-cbr/target.c
+            - source/family/ambiq/ap510nfa-cbr/target_reset.c

@@ -41,7 +41,7 @@
 
 uint8_t swd_set_state_ap510(target_state_t state)
 {
-    uint32_t val, val1, scratch0, secure, tmpreg, jdecpid, bootldr, timeout;
+    uint32_t val, val1, scratch0, nonsecure, tmpreg, jdecpid, bootldr, demcr, timeout;
     int8_t ap_retries = 2;
     int8_t done = 0;
 
