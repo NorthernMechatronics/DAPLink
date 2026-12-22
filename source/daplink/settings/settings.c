@@ -85,13 +85,13 @@ void config_init()
     // Read settings from RAM if the key is valid
     new_size = sizeof(config_ram);
 
-    initial_hold_in_bl = config_ram.hold_in_bl;
-
     if (CFG_KEY == config_ram.key) {
         uint32_t size = MIN(config_ram.size, sizeof(config_ram));
         new_size = MAX(config_ram.size, sizeof(config_ram));
         memcpy(&config_ram_copy, (void *)&config_ram, size);
         config_ram_copy.assert_file_name[sizeof(config_ram_copy.assert_file_name) - 1] = 0;
+
+        initial_hold_in_bl = config_ram.hold_in_bl;
     }
 
     // Initialize RAM
