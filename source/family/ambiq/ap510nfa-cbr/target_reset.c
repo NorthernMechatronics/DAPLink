@@ -38,13 +38,35 @@
 #define MCUCTRL_BOOTLDR_510_ADDR   (0x400201C0) // Replace with actual address
 #define JDEC_PID_ADDR           (0xE00FEFE0) // Replace with actual address
 
+static void ap510_target_reset(void)
+{
+    swd_set_target_reset(1);
+    osDelay(2);
+    swd_set_target_reset(0);
+    osDelay(2);
+}
 
-uint8_t swd_set_state_ap510(target_state_t state)
+static uint32_t ap510_target_halt(void)
+{
+    uint32_t val;
+
+    // Wait until core is halted
+    do {
+        if (!swd_read_word(DHCSR_ADDR, &val)) {
+            return 0;
+        }
+    } while ((val & S_HALT) == 0);
+
+    return 1;
+}
+
+uint8_t swd_set_target_state_ap510(target_state_t state)
 {
     uint32_t val, val1, scratch0, nonsecure, tmpreg, jdecpid, bootldr, demcr, timeout;
     int8_t ap_retries = 2;
     int8_t done = 0;
 
+    timeout = 0;
     nonsecure = 1;
 
     swd_init();
@@ -54,10 +76,7 @@ uint8_t swd_set_state_ap510(target_state_t state)
             break;
 
         case RESET_RUN:
-            swd_set_target_reset(1);
-            osDelay(2);
-            swd_set_target_reset(0);
-            osDelay(2);
+            ap510_target_reset();
             swd_off();
             break;
 
@@ -72,18 +91,13 @@ uint8_t swd_set_state_ap510(target_state_t state)
                     return 0;
                 }
                 // Target is in invalid state?
-                swd_set_target_reset(1);
-                osDelay(2);
-                swd_set_target_reset(0);
-                osDelay(2);
+                ap510_target_reset();
             }
 
             // Wait until core is halted
-            do {
-                if (!swd_read_word(DHCSR_ADDR, &val)) {
-                    return 0;
-                }
-            } while ((val & S_HALT) == 0);
+            if (!ap510_target_halt()) {
+                return 0;
+            }
 
             //
             // Read the Peripheral ID.
@@ -183,7 +197,7 @@ uint8_t swd_set_state_ap510(target_state_t state)
                 }
             }
 
-            if (timeout == 0) {
+            if (timeout == 1) {
                 return 0;
             }
 
@@ -221,6 +235,25 @@ uint8_t swd_set_state_ap510(target_state_t state)
             }
             break;
 
+        case HALT:
+            if (!swd_init_debug()) {
+                return 0;
+            }
+
+            if (!swd_write_word(DHCSR_ADDR, DBGKEY | C_DEBUGEN | C_HALT)) {
+                return 0;
+            }
+
+            if (!ap510_target_halt()) {
+                return 0;
+            }
+            break;
+
+        case RUN:
+            if (!swd_write_word(DHCSR_ADDR, DBGKEY)) {
+                return 0;
+            }
+            swd_off();
             break;
 
         default:
@@ -230,10 +263,9 @@ uint8_t swd_set_state_ap510(target_state_t state)
     return 1;
 }
 
-
 const target_family_descriptor_t g_ambiq_ap510 = {
     .family_id = kAmbiq_ap510_FamilyID,
     .default_reset_type = kSoftwareReset,
     .soft_reset_type = SYSRESETREQ,
-    .target_set_state = swd_set_state_ap510,
+    .target_set_state = swd_set_target_state_ap510,
 };
